@@ -226,8 +226,8 @@ export const register: Register = on => {
     const { Box, Client } = $.ui.resolve(e)
     return (
       <Box width={0}>
-        <Box position="absolute" anchor="above" right={2} bottom={0}>
-          <Client key="buddy" module="./sprite.tsx" props={{ mood: b.mood }} width={21} height={8} />
+        <Box position="absolute" anchor="above" right={1} bottom={0}>
+          <Client key="buddy" module="./sprite.tsx" props={{ mood: b.mood }} width={13} height={4} />
         </Box>
       </Box>
     )
