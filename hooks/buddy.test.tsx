@@ -93,3 +93,24 @@ test('after a finished turn it goes idle, then falls asleep', async ($, on) => {
   expect(await line(ui)).toBe('Zzz… wake me with a prompt.')
   await ui.unmount()
 })
+
+const PERCH = {
+  plugin: 'agent-buddy',
+  component: 'BesidePrompt',
+  requestId: 'beside',
+  props: { maxColumns: 40, floatRows: 20, floatColumns: 120, isWorking: true, view: {} },
+} as const
+
+test('the buddy perches on the prompt box and animates', async ($, on) => {
+  engine(on, { value: false })
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await $.turn.start({ text: 'go', turnId: 't4' })
+  const ui = await $.ui.mount({ ...PERCH, surface: 'desktop' } as any)
+  expect(await ui.find({ type: 'Client', key: 'buddy' })).toBeTruthy()
+  const boxes = await ui.findAll({ type: 'Box', in: 'buddy' })
+  expect(boxes.length).toBeGreaterThan(40)
+  expect(await ui.find({ type: 'Text', text: '💭', in: 'buddy' })).toBeTruthy()
+  await (ui as any).advance(3000)
+  expect((await ui.findAll({ type: 'Box', in: 'buddy' })).length).toBeGreaterThan(40)
+  await ui.unmount()
+})

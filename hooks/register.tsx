@@ -128,8 +128,7 @@ async function openPane($: EngineInterface) {
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const out = await next(e)
-    await $.command.register({ name: 'buddy', description: 'Show the agent buddy pane' })
-    if (e.surface !== 'terminal') void openPane($)
+    await $.command.register({ name: 'buddy', description: 'Open the agent buddy in a larger pane' })
     void show($, { mood: 'idle', line: INITIAL.line, tools: 0, errors: 0 }, { force: true, then: 'sleep' })
     return out
   })
@@ -214,6 +213,24 @@ export const register: Register = on => {
       void show($, { mood: 'sad', line: 'Something broke on the way.', ...end }, { force: true, holdMs: HOLD_MS.ended })
     }
     return next(e)
+  })
+
+  // The buddy perched on the top edge of the prompt box, at its right end.
+  on('ui.render', { component: 'BesidePrompt' }, async ($, e, next) => {
+    const b = await read($, buddy)
+    if (e.surface === 'terminal') {
+      const { Text } = $.ui.resolve(e)
+      return e.props.maxColumns < 12 ? next(e) : <Text>{FACE[b.mood]}</Text>
+    }
+    if (e.surface !== 'desktop') return next(e)
+    const { Box, Client } = $.ui.resolve(e)
+    return (
+      <Box width={0}>
+        <Box position="absolute" anchor="above" right={2} bottom={0}>
+          <Client key="buddy" module="./sprite.tsx" props={{ mood: b.mood }} width={21} height={8} />
+        </Box>
+      </Box>
+    )
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
