@@ -1,0 +1,5 @@
+{
+  "name": "agent-buddy",
+  "owner": { "name": "Layth Chebbi" },
+  "plugins": [{ "name": "agent-buddy", "source": "./" }]
+}

@@ -1,0 +1,7 @@
+{
+  "name": "agent-buddy",
+  "version": "0.1.0",
+  "description": "A small robot in a side pane that reacts to what Claude is doing: thinking, reading, coding, failing, fixing, finishing.",
+  "author": { "name": "Layth Chebbi" },
+  "types": "./types/index.d.ts"
+}
