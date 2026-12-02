@@ -17,7 +17,7 @@ A small robot that sits in a pane beside the Claude Code chat and reacts to what
 | Interrupted, API error or tool denied | Droops with a tear |
 | Nothing for 3 minutes | Falls asleep |
 
-In the desktop app it sits on the top edge of the message box, at its right end, drawn as a small robot made of rounded boxes with a text face. `/buddy` opens a larger animated version in a pane. In a terminal session it draws a text face instead of the robot.
+In the desktop app it sits in the row right above the message box, at its right end, with a short line saying what it is doing. `/buddy` opens a larger one in a side pane. In a terminal session it draws a text face instead of the robot.
 
 ## Install
 

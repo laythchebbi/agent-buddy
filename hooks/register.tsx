@@ -122,20 +122,22 @@ async function show($: EngineInterface, next: Show, opts: ShowOptions = {}): Pro
 }
 
 async function openPane($: EngineInterface) {
-  return $.ui.open({ id: PANE, title: TITLE, placement: 'widget' })
+  return $.ui.open({ id: PANE, title: TITLE })
 }
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const out = await next(e)
-    await $.command.register({ name: 'buddy', description: 'Open the agent buddy in a larger pane' })
+    await $.command.register({ name: 'buddy', description: 'Open a larger buddy in a side pane' })
+    // An earlier version left a widget pane open that the app does not show.
+    void $.ui.panes().then(list => (list.some(p => p.id === PANE) ? $.ui.close({ id: PANE }) : undefined)).catch(() => undefined)
     void show($, { mood: 'idle', line: INITIAL.line, tools: 0, errors: 0 }, { force: true, then: 'sleep' })
     return out
   })
 
   on('command.run', { command: 'buddy' }, async $ => {
     const opened = await openPane($)
-    return { text: opened.isPlaced ? 'Buddy is here.' : 'This surface cannot show the buddy pane.' }
+    return { text: opened.isPlaced ? 'Opened the large buddy in a side pane.' : 'This surface cannot show the buddy pane.' }
   })
 
   on('turn.start', async ($, e, next) => {
@@ -215,22 +217,25 @@ export const register: Register = on => {
     return next(e)
   })
 
-  // The buddy perched on the top edge of the prompt box, at its right end.
-  on('ui.render', { component: 'BesidePrompt' }, async ($, e, next) => {
+  // The buddy sits in the row right above the message box, at its right end.
+  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    if (e.surface === 'terminal' || e.props.hasSurvey) return next(e)
     const b = await read($, buddy)
-    if (e.surface === 'terminal') {
-      const { Text } = $.ui.resolve(e)
-      return e.props.maxColumns < 12 ? next(e) : <Text>{FACE[b.mood]}</Text>
-    }
-    if (e.surface !== 'desktop') return next(e)
-    const { Box, Client } = $.ui.resolve(e)
+    const { Box, Text, Svg } = $.ui.resolve(e)
     return (
-      <Box width={0}>
-        <Box position="absolute" anchor="above" right={1} bottom={0}>
-          <Client key="buddy" module="./sprite.tsx" props={{ mood: b.mood }} width={13} height={4} />
-        </Box>
+      <Box flexDirection="row" justifyContent="flex-end" alignItems="flex-end" gap={1}>
+        <Text dimColor wrap="truncate-end">{b.line}</Text>
+        <Svg source={buddySvg(b.mood)} alt={`Buddy is ${b.mood}: ${b.line}`} width={64} height={61} isInteractive />
       </Box>
     )
+  })
+
+  // In a terminal the face sits beside the prompt.
+  on('ui.render', { component: 'BesidePrompt' }, async ($, e, next) => {
+    if (e.surface !== 'terminal' || e.props.maxColumns < 12) return next(e)
+    const b = await read($, buddy)
+    const { Text } = $.ui.resolve(e)
+    return <Text>{FACE[b.mood]}</Text>
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
@@ -254,11 +259,25 @@ export const register: Register = on => {
     }
 
     const { Box, Text, Svg } = $.ui.resolve(e)
+    const alt = `Buddy is ${b.mood}: ${b.line}`
+
+    // The widget seat: the robot alone, in the chat's bottom-right corner,
+    // just above the message box.
+    if (e.props.placement === 'widget') {
+      const edges = e.props.anchoredEdges ?? []
+      const size = Math.max(72, Math.min(120, (e.props.bodyColumns ?? 16) * 7))
+      return (
+        <Box flexDirection="column" alignItems={edges.includes('right') ? 'flex-end' : 'center'} justifyContent="flex-end">
+          <Svg source={buddySvg(b.mood)} alt={alt} width={size} height={Math.round(size * 0.95)} isInteractive />
+        </Box>
+      )
+    }
+
     const cols = e.props.bodyColumns ?? 30
     const size = Math.max(90, Math.min(190, cols * 6))
     return (
       <Box flexDirection="column" alignItems="center">
-        <Svg source={buddySvg(b.mood)} alt={`Buddy is ${b.mood}: ${b.line}`} width={size} height={Math.round(size * 0.95)} isInteractive />
+        <Svg source={buddySvg(b.mood)} alt={alt} width={size} height={Math.round(size * 0.95)} isInteractive />
         <Text bold>{b.line}</Text>
         {meta !== '' && <Text dimColor>{meta}</Text>}
       </Box>

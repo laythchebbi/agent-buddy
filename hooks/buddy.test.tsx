@@ -18,6 +18,9 @@ function engine(on: any, failNext: { value: boolean }) {
   const clock = mock.clock(on)
   on('command.register', () => ({ value: { command: 'buddy' } }))
   on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('ui.close', () => ({ value: undefined }))
+  on('ui.panes', () => ({ value: [] }))
+  on('session.surfaces', () => ({ value: ['desktop'] }))
   on('session.start', (_: unknown, e: any) => ({ cwd: e.cwd }))
   on('turn.start', (_: unknown, e: any) => ({ turnId: e.turnId ?? 't1' }))
   on('turn.complete', () => ({ text: 'ok' }))
@@ -94,22 +97,35 @@ test('after a finished turn it goes idle, then falls asleep', async ($, on) => {
   await ui.unmount()
 })
 
-const PERCH = {
-  plugin: 'agent-buddy',
-  component: 'BesidePrompt',
-  requestId: 'beside',
-  props: { maxColumns: 40, floatRows: 20, floatColumns: 120, isWorking: true, view: {} },
+const WIDGET = {
+  ...PANE,
+  props: { ...PANE.props, placement: 'widget', anchoredEdges: ['bottom', 'right'], bodyColumns: 16 },
 } as const
 
-test('the buddy perches on the prompt box and animates', async ($, on) => {
+test('the widget shows the robot alone, bottom right', async ($, on) => {
   engine(on, { value: false })
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   await $.turn.start({ text: 'go', turnId: 't4' })
-  const ui = await $.ui.mount({ ...PERCH, surface: 'desktop' } as any)
-  expect(await ui.find({ type: 'Client', key: 'buddy' })).toBeTruthy()
-  expect(await ui.find({ type: 'Text', text: '💭', in: 'buddy' })).toBeTruthy()
-  expect(await ui.find({ type: 'Text', text: /•_•|-_-/, in: 'buddy' })).toBeTruthy()
-  await (ui as any).advance(3000)
-  expect(await ui.find({ type: 'Text', text: /•_•|-_-/, in: 'buddy' })).toBeTruthy()
+  const ui = await $.ui.mount({ ...WIDGET, surface: 'desktop' } as any)
+  const svg = (await ui.find({ type: 'Svg' })) as any
+  expect(svg?.props?.alt).toContain('thinking')
+  expect(await ui.find({ type: 'Text' })).toBeFalsy()
+  await ui.unmount()
+})
+
+test('the buddy sits in the row above the message box', async ($, on) => {
+  engine(on, { value: false })
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await $.turn.start({ text: 'go', turnId: 't5' })
+  await $.tool.call({ tool: 'Read', file_path: '/repo/a.ts' } as any)
+  const ui = await $.ui.mount({
+    plugin: 'agent-buddy',
+    component: 'AbovePrompt',
+    requestId: 'band',
+    surface: 'desktop',
+    props: { hasSurvey: false, isCollapsed: false, isWorking: true, maxRows: 10, bodyColumns: 80, scroll: { offset: 0, bodyRows: 10 }, view: {} },
+  } as any)
+  expect(((await ui.find({ type: 'Svg' })) as any)?.props?.alt).toContain('reading')
+  expect((await ui.find({ type: 'Text' }))?.text).toBe('Reading a.ts')
   await ui.unmount()
 })
